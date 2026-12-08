@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="2步快速查詢保健品推薦食用時段、懶人交集吃法與用藥安全提醒，支援一鍵匯出大字排程圖卡。整理製作：健康管理師 chitosefan。">
+  <title>保健品什麼時候吃？分類排程與安全提醒小幫手｜健康管理師 chitosefan</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+  <!-- 頂部固定導覽與極簡 2 步進度條 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <h1 class="brand-title">💊 保健品排程小幫手</h1>
+          <div class="creator-tag">健康管理師 chitosefan 製作</div>
+        </div>
+        <button type="button" id="fontToggleBtn" class="font-toggle-btn" aria-pressed="false">
+          🔍 長輩大字：關
+        </button>
+      </div>
+      <nav class="stepper" aria-label="操作步驟">
+        <button type="button" class="step-pill active" data-step="1" id="stepNav1">① 選保健品</button>
+        <button type="button" class="step-pill" data-step="2" id="stepNav2" disabled>② 看時間表</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- ==================== STEP 1：分類點選與別名搜尋 ==================== -->
+    <section id="stepPanel1" class="step-panel active" aria-labelledby="step1Title">
+      <h2 id="step1Title" class="panel-heading">第 1 步：點選正在吃的保健品</h2>
+      <p class="panel-sub">可跨分類複選，或直接輸入瓶罐上的名稱查詢（本機運算不留紀錄）</p>
+
+      <!-- 搜尋框 -->
+      <div class="search-box">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="🔍 搜尋名稱或別名（例：善存、B群、肌酸、納豆紅麴、維骨力）"
+          autocomplete="off"
+        >
+        <button type="button" id="searchClearBtn" class="search-clear-btn" aria-label="清除搜尋">✕</button>
+      </div>
+
+      <!-- 藥品名靜態提示區（搜尋維骨力、合利他命、表飛鳴等時顯示） -->
+      <div id="drugNoticeContainer" class="drug-notice-list" aria-live="polite"></div>
+
+      <!-- 常見組合快速帶入列 -->
+      <div id="presetBar" class="preset-bar">
+        <span class="preset-label">快速帶入：</span>
+        <div id="presetButtonsWrap" style="display:inline-flex;flex-wrap:wrap;gap:8px;"></div>
+        <button type="button" id="clearSelectionBtn" class="preset-btn clear-all" style="display:none;">
+          清空重選
+        </button>
+      </div>
+
+      <!-- 6 大中性分類頁籤 -->
+      <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="保健品分類"></div>
+
+      <!-- 單方補劑清單 -->
+      <div id="supplementsSection">
+        <div id="supplementsSubtitle" class="section-subtitle" style="display:none;">單方保健品</div>
+        <div id="supplementGrid" class="item-grid"></div>
+      </div>
+
+      <!-- 常見複方清單 -->
+      <div id="combosSection">
+        <div class="section-subtitle">常見複方（一顆膠囊含多種成分）</div>
+        <div id="comboGrid" class="item-grid"></div>
+      </div>
+
+      <div id="emptySearchBox" class="empty-search-msg" style="display:none;">
+        找不到符合的保健品名稱，請換個關鍵字或切換上方分類查看。
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2：雙吃法排程與注意事項結果（1->3->4->2->5 順序） ==================== -->
+    <section id="stepPanel2" class="step-panel" aria-labelledby="step2Title">
+      <h2 id="step2Title" class="panel-heading">您的專屬保健品時間表</h2>
+      <p class="panel-sub" id="resultSummarySub"></p>
+
+      <!-- [1] 頂部 1 行迷你紅卡錨點（僅有紅卡時顯示，點擊滑至下方注意事項） -->
+      <button type="button" id="dangerAnchorBar" class="danger-anchor-bar" style="display:none;"></button>
+
+      <!-- [3] 雙分頁快捷切換列 + 當前選中吃法時間表（原地秒切、不印時段數） -->
+      <div id="planSwitchTabs" class="plan-switch-tabs" role="tablist" aria-label="切換吃法方案">
+        <button type="button" id="tabRecommendedBtn" class="plan-tab-btn active" role="tab" aria-selected="true" data-plan="recommended">
+          🌟 一般推薦
+        </button>
+        <button type="button" id="tabLazyBtn" class="plan-tab-btn" role="tab" aria-selected="false" data-plan="lazy">
+          ⚡ 懶人吃法
+        </button>
+      </div>
+      <div id="plansContainer" class="plans-wrapper"></div>
+
+      <!-- [4] 注意事項區（綠燈搭配加分 + 紅黃卡安全與錯開提醒） -->
+      <div id="noticesSection" class="notices-section">
+        <h3 class="notices-heading">📋 安全與搭配注意事項</h3>
+        <div id="synergyContainer" class="alert-stack"></div>
+        <div id="alertsContainer" class="alert-stack" aria-live="polite"></div>
+      </div>
+
+      <!-- [2] 固定白開水標記橫幅 -->
+      <div id="waterReminderBanner" class="water-banner"></div>
+
+      <!-- [5] 匯出 PNG 圖卡、重新選擇與底部醫療免責條款 -->
+      <div class="result-actions">
+        <button type="button" id="openExportModalBtn" class="export-png-btn">
+          📸 產出 LINE 大字排程圖卡
+        </button>
+        <div class="secondary-row">
+          <button type="button" id="editItemsBtn" class="back-link-btn">✏️ 增減保健品</button>
+          <button type="button" id="resetAllBtn" class="back-link-btn">🔄 清空重新開始</button>
+        </div>
+      </div>
+
+      <div id="disclaimerBox" class="disclaimer-box"></div>
+    </section>
+
+    <footer class="creator-footer">整理製作｜健康管理師 chitosefan</footer>
+
+  </main>
+
+  <!-- Step 1 底部固定查看時間表列 -->
+  <div id="step1BottomBar" class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <div class="selected-summary">
+        <div id="selectedCountText" class="selected-count">尚未選擇保健品</div>
+        <div id="selectedChipsText" class="selected-chips">請點選上方品項（建議 1～5 項）</div>
+      </div>
+      <button type="button" id="goStep2Btn" class="primary-next-btn" disabled>
+        查看時間表 ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- 9:16 PNG 圖卡預覽與 LINE 長按另存雙重備援彈窗 -->
+  <div id="pngModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pngModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="pngModalTitle" class="modal-title">大字排程圖卡已產生</h3>
+        <button type="button" id="closeModalBtn" class="modal-close-btn" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <div class="line-save-hint">
+        👆 若在 LINE 或 Threads 內無法直接下載，請直接「長按下方圖片」選擇「儲存圖片」！
+      </div>
+
+      <div class="preview-img-wrap">
+        <img id="generatedCardImg" class="preview-img" alt="保健品排程與安全提醒圖卡預覽">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="directDownloadBtn" class="download-direct-btn">
+          ⬇️ 下載 PNG 圖檔
+        </button>
+        <button type="button" id="nativeShareBtn" class="share-native-btn">
+          📤 手機分享／存相簿
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模組化載入：資料檔 -> 排程引擎 -> 圖卡繪製器 -> 互動控制器 -->
+  <script src="./js/rules_data.js"></script>
+  <script src="./js/scheduler.js"></script>
+  <script src="./js/card_renderer.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
